@@ -1,4 +1,3 @@
-import React from 'react';
 import { 
   Code, 
   Type, 
@@ -7,7 +6,7 @@ import {
   Box, 
   Terminal
 } from 'lucide-react';
-import { NodeType } from '../types';
+import type { NodeType } from '../types';
 
 export const TypeIcon = ({ type }: { type: NodeType }) => {
   switch (type) {

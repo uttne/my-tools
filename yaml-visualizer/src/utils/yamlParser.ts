@@ -2,29 +2,50 @@
  * YAML Parsing and Data Utilities
  */
 
-export const getNodeType = (value: any): 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'undefined' | 'date' => {
+import type { NodeType, ParseResult, YamlValue } from '../types';
+
+type JsYaml = {
+  load: (input: string) => unknown;
+  loadAll: (input: string) => unknown[];
+};
+
+interface WindowWithYaml extends Window {
+  jsyaml?: JsYaml;
+}
+
+export const getNodeType = (value: YamlValue): NodeType => {
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
   if (value instanceof Date) return 'date';
   if (Array.isArray(value)) return 'array';
-  return typeof value as any;
+  if (typeof value === 'object') return 'object';
+  if (typeof value === 'boolean') return 'boolean';
+  if (typeof value === 'number') return 'number';
+  if (typeof value === 'string') return 'string';
+  return 'undefined';
 };
 
-export const parseYaml = (yamlText: string): { data: any; error: string | null } => {
+export const parseYaml = (yamlText: string): ParseResult => {
   try {
     if (!yamlText.trim()) {
       return { data: null, error: null };
     }
 
     // Use the global js-yaml library loaded from CDN
-    if (typeof window !== 'undefined' && (window as any).jsyaml) {
-      const data = (window as any).jsyaml.load(yamlText);
-      return { data, error: null };
+    if (typeof window !== 'undefined') {
+      const withYaml = window as WindowWithYaml;
+      if (withYaml.jsyaml) {
+        const data = withYaml.jsyaml.load(yamlText);
+        return { data, error: null };
+      }
     }
 
     return { data: null, error: 'YAML library not loaded' };
-  } catch (e: any) {
-    return { data: null, error: e.message || 'Unknown parsing error' };
+  } catch (e) {
+    if (e instanceof Error) {
+      return { data: null, error: e.message };
+    }
+    return { data: null, error: 'Unknown parsing error' };
   }
 };
 
@@ -35,7 +56,7 @@ export const getValuePath = (path: string, key: string): string => {
   return `${path}.${key}`;
 };
 
-export const formatValue = (value: any): string => {
+export const formatValue = (value: YamlValue): string => {
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
   if (typeof value === 'string') return value;

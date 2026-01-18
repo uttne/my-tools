@@ -1,6 +1,6 @@
 import React from 'react';
 import { Copy, Check, Box } from 'lucide-react';
-import { NodeDetail } from '../types';
+import type { NodeDetail } from '../types';
 import { TypeIcon } from './TypeIcon';
 
 interface NodeDetailsProps {
@@ -70,7 +70,7 @@ export const NodeDetails: React.FC<NodeDetailsProps> = ({ selectedNode }) => {
 
         {selectedNode.type === 'string' && (
           <pre className="font-mono text-sm text-gray-700 whitespace-pre-wrap break-all bg-gray-50 p-3 rounded border border-gray-100">
-            {selectedNode.value}
+            {typeof selectedNode.value === 'string' ? selectedNode.value : String(selectedNode.value ?? '')}
           </pre>
         )}
         {(selectedNode.type === 'number' || selectedNode.type === 'boolean') && (

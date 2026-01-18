@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FileText, Code, RefreshCw, Layout, BookOpen } from 'lucide-react';
-import { NodeDetail } from './types';
+import type { NodeDetail } from './types';
 import { parseYaml } from './utils/yamlParser';
 import { generateRandomYaml } from './utils/yamlGenerator';
 import { YamlEditor } from './components/YamlEditor';
@@ -9,19 +9,10 @@ import { NodeDetails } from './components/NodeDetails';
 import { ErrorPanel } from './components/ErrorPanel';
 import { YamlManual } from './components/YamlManual';
 
-declare global {
-  interface Window {
-    jsyaml: {
-      load: (input: string) => any;
-      loadAll: (input: string) => any[];
-    };
-  }
-}
-
 export default function App() {
   const [activeTab, setActiveTab] = useState<'parser' | 'manual'>('parser');
   const [yamlText, setYamlText] = useState<string>(generateRandomYaml());
-  const [parsedData, setParsedData] = useState<any>(null);
+  const [parsedData, setParsedData] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
   const [libLoaded, setLibLoaded] = useState(false);
   const [selectedNode, setSelectedNode] = useState<NodeDetail | null>(null);

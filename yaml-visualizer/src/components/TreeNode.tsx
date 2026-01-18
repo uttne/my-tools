@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import { ChevronRight, ChevronDown } from 'lucide-react';
-import { NodeDetail, NodeType } from '../types';
+import type { NodeDetail } from '../types';
 import { getNodeType, getValuePath } from '../utils/yamlParser';
 import { TypeIcon } from './TypeIcon';
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+
 interface TreeNodeProps {
-  data: any;
+  data: unknown;
   name: string;
   path: string;
   onSelect: (detail: NodeDetail) => void;
@@ -72,6 +77,7 @@ export const TreeNode: React.FC<TreeNodeProps> = ({
       {!isLeaf && isExpanded && (
         <div className="ml-2 border-l border-gray-200">
           {type === 'object' &&
+            isRecord(data) &&
             Object.entries(data).map(([key, value]) => (
               <TreeNode
                 key={key}
@@ -84,7 +90,8 @@ export const TreeNode: React.FC<TreeNodeProps> = ({
               />
             ))}
           {type === 'array' &&
-            (data as any[]).map((item, index) => (
+            isArray(data) &&
+            data.map((item, index) => (
               <TreeNode
                 key={index}
                 name={`[${index}]`}

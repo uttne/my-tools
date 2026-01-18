@@ -1,9 +1,25 @@
 import React, { useEffect, useRef } from 'react';
 
-declare global {
-  interface Window {
-    CodeMirror: any;
-  }
+type CodeMirrorChangeHandler = () => void;
+
+interface CodeMirrorInstance {
+  getValue: () => string;
+  setValue: (value: string) => void;
+  on: (event: 'change', handler: CodeMirrorChangeHandler) => void;
+}
+
+interface CodeMirrorOptions {
+  value: string;
+  mode: string;
+  theme: string;
+  lineNumbers: boolean;
+  lineWrapping: boolean;
+  tabSize: number;
+  indentUnit: number;
+}
+
+interface WindowWithCodeMirror extends Window {
+  CodeMirror?: (el: HTMLElement, options: CodeMirrorOptions) => CodeMirrorInstance;
 }
 
 interface EditorProps {
@@ -13,8 +29,7 @@ interface EditorProps {
 
 export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const editorRef = useRef<any>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<CodeMirrorInstance | null>(null);
 
   useEffect(() => {
     // Load CodeMirror
@@ -35,7 +50,10 @@ export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
       modeScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/yaml/yaml.min.js';
       modeScript.onload = () => {
         if (containerRef.current && !editorRef.current) {
-          editorRef.current = (window as any).CodeMirror(containerRef.current, {
+          const codeMirrorFactory = (window as WindowWithCodeMirror).CodeMirror;
+          if (!codeMirrorFactory || !containerRef.current) return;
+
+          editorRef.current = codeMirrorFactory(containerRef.current, {
             value: value,
             mode: 'yaml',
             theme: 'eclipse',
@@ -46,7 +64,9 @@ export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
           });
 
           editorRef.current.on('change', () => {
-            onChange(editorRef.current.getValue());
+            if (editorRef.current) {
+              onChange(editorRef.current.getValue());
+            }
           });
         }
       };
@@ -59,6 +79,8 @@ export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
       yamlLink.remove();
       script.remove();
     };
+    // We intentionally run this only once on mount to avoid re-initializing CodeMirror.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Update editor when value prop changes (external updates)
@@ -69,9 +91,6 @@ export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
   }, [value]);
 
   return (
-    <>
-      <div ref={containerRef} className="h-full w-full" />
-      <textarea ref={textareaRef} defaultValue={value} className="opacity-0 hidden" />
-    </>
+    <div ref={containerRef} className="h-full w-full" />
   );
 };
