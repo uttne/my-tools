@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, Code, RefreshCw, Layout, BookOpen } from 'lucide-react';
 import type { NodeDetail } from './types';
 import { parseYaml } from './utils/yamlParser';
@@ -12,8 +12,6 @@ import { YamlManual } from './components/YamlManual';
 export default function App() {
   const [activeTab, setActiveTab] = useState<'parser' | 'manual'>('parser');
   const [yamlText, setYamlText] = useState<string>(generateRandomYaml());
-  const [parsedData, setParsedData] = useState<unknown>(null);
-  const [error, setError] = useState<string | null>(null);
   const [libLoaded, setLibLoaded] = useState(false);
   const [selectedNode, setSelectedNode] = useState<NodeDetail | null>(null);
 
@@ -32,14 +30,12 @@ export default function App() {
     };
   }, []);
 
-  // Parse YAML when text or library changes
-  useEffect(() => {
-    if (!libLoaded) return;
-
-    const { data, error: parseError } = parseYaml(yamlText);
-    setParsedData(data);
-    setError(parseError);
-  }, [yamlText, libLoaded]);
+  const { data: parsedData, error } = useMemo(() => {
+    if (!libLoaded) {
+      return { data: null, error: null };
+    }
+    return parseYaml(yamlText);
+  }, [libLoaded, yamlText]);
 
   const handleRandomGenerate = () => {
     setYamlText(generateRandomYaml());
