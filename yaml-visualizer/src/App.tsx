@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileText, Code, RefreshCw, Layout, BookOpen } from 'lucide-react';
 import type { NodeDetail } from './types';
 import { parseYaml } from './utils/yamlParser';
