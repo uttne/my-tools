@@ -201,7 +201,7 @@ jobs:
 strings:
   simple: Just a string
   quoted_single: 'Contains special chars: : [] {}'
-  quoted_double: "With escapes: \\n+ \\t \\u263A"
+  quoted_double: "With escapes: \\n \\t \\u263A"
   folded_block: >
     This is a long line
     folded into one.

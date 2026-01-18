@@ -136,8 +136,10 @@ list: [ { x: 1, y: 1 }, { x: 2, y: 4 } ]`}
           <ManualSection id="scalars" title="スカラーとクォート" icon={Type}>
             <p>文字列、数値、真偽値などをスカラーと呼びます。文字列は通常クォート不要ですが、特定の記号を含む場合は必須です。</p>
             <ul className="list-disc list-inside space-y-1 ml-2 text-slate-700 bg-slate-50 p-4 rounded border">
-              <li>記号 (:, {`{}`}, [], &, *, # など) を先頭や特定の位置に含む場合</li>
-              <li>「true」「false」「null」を文字列として扱いたい場合</li>
+              <li>
+                <code>:</code>, <code>{'{'}</code>, <code>{'}'}</code>, <code>[</code>, <code>]</code>, <code>,</code>, <code>&amp;</code>, <code>*</code>, <code>#</code>, <code>?</code>, <code>|</code>, <code>-</code>, <code>&lt;</code>, <code>&gt;</code>, <code>=</code>, <code>!</code>, <code>%</code>, <code>@</code>, <code>`</code> などを先頭や特定の位置に含む場合
+              </li>
+              <li>「true」「false」「null」という単語を文字列として扱いたい場合</li>
               <li>先頭や末尾の空白を維持したい場合</li>
             </ul>
             <CodeBlock
@@ -210,7 +212,9 @@ production:
   <<: *defaults
   pool: 20       # 上書きも可能`}
             />
-            <p className="text-xs text-gray-500 mt-2">※ &lt;&lt; (マージキー) はYAML 1.1の機能ですが多くのパーサーがサポートしています。</p>
+            <p className="text-xs text-gray-500 mt-2">
+              ※ &lt;&lt; (マージキー) は厳密には YAML 1.1 の機能ですが、多くのパーサーでサポートされています。純粋な YAML 1.2 では <code>*defaults</code> のように値として直接参照する書き方が基本です。
+            </p>
           </ManualSection>
 
           <ManualSection id="types" title="データ型とキャスト" icon={Hash}>
