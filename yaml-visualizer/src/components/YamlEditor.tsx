@@ -1,25 +1,30 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 
-type CodeMirrorChangeHandler = () => void;
+type CodeMirrorChangeHandler = (instance: CodeMirrorInstance) => void;
 
 interface CodeMirrorInstance {
   getValue: () => string;
   setValue: (value: string) => void;
   on: (event: 'change', handler: CodeMirrorChangeHandler) => void;
+  toTextArea: () => void;
 }
 
 interface CodeMirrorOptions {
-  value: string;
   mode: string;
   theme: string;
   lineNumbers: boolean;
-  lineWrapping: boolean;
   tabSize: number;
-  indentUnit: number;
+  lineWrapping: boolean;
+  viewportMargin: number;
+}
+
+interface CodeMirrorNamespace {
+  fromTextArea: (el: HTMLTextAreaElement, options: CodeMirrorOptions) => CodeMirrorInstance;
 }
 
 interface WindowWithCodeMirror extends Window {
-  CodeMirror?: (el: HTMLElement, options: CodeMirrorOptions) => CodeMirrorInstance;
+  CodeMirror?: CodeMirrorNamespace;
 }
 
 interface EditorProps {
@@ -28,56 +33,86 @@ interface EditorProps {
 }
 
 export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editorRef = useRef<CodeMirrorInstance | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    // Load CodeMirror
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css';
-    document.head.appendChild(link);
-
-    const yamlLink = document.createElement('link');
-    yamlLink.rel = 'stylesheet';
-    yamlLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/eclipse.min.css';
-    document.head.appendChild(yamlLink);
-
-    const script = document.createElement('script');
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js';
-    script.onload = () => {
-      const modeScript = document.createElement('script');
-      modeScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/yaml/yaml.min.js';
-      modeScript.onload = () => {
-        if (containerRef.current && !editorRef.current) {
-          const codeMirrorFactory = (window as WindowWithCodeMirror).CodeMirror;
-          if (!codeMirrorFactory || !containerRef.current) return;
-
-          editorRef.current = codeMirrorFactory(containerRef.current, {
-            value: value,
-            mode: 'yaml',
-            theme: 'eclipse',
-            lineNumbers: true,
-            lineWrapping: true,
-            tabSize: 2,
-            indentUnit: 2,
-          });
-
-          editorRef.current.on('change', () => {
-            if (editorRef.current) {
-              onChange(editorRef.current.getValue());
-            }
-          });
+    const loadResource = (tag: 'script' | 'link', attrs: Record<string, string>) => {
+      return new Promise<void>((resolve, reject) => {
+        if (tag === 'script') {
+          if (document.querySelector(`script[src="${attrs.src}"]`)) {
+            resolve();
+            return;
+          }
+          const script = document.createElement('script');
+          Object.entries(attrs).forEach(([k, v]) => script.setAttribute(k, v));
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error(`Failed to load ${attrs.src}`));
+          document.body.appendChild(script);
+        } else {
+          if (document.querySelector(`link[href="${attrs.href}"]`)) {
+            resolve();
+            return;
+          }
+          const link = document.createElement('link');
+          Object.entries(attrs).forEach(([k, v]) => link.setAttribute(k, v));
+          link.onload = () => resolve();
+          link.onerror = () => reject(new Error(`Failed to load ${attrs.href}`));
+          document.head.appendChild(link);
         }
-      };
-      document.head.appendChild(modeScript);
+      });
     };
-    document.head.appendChild(script);
+
+    const initCodeMirror = async () => {
+      try {
+        await loadResource('link', {
+          rel: 'stylesheet',
+          href: 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css',
+        });
+        await loadResource('script', {
+          src: 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js',
+        });
+        await loadResource('script', {
+          src: 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js',
+        });
+
+        setIsLoaded(true);
+
+        const cmNamespace = (window as WindowWithCodeMirror).CodeMirror;
+        if (!textareaRef.current || !cmNamespace) return;
+
+        const cm = cmNamespace.fromTextArea(textareaRef.current, {
+          mode: 'yaml',
+          theme: 'default',
+          lineNumbers: true,
+          tabSize: 2,
+          lineWrapping: true,
+          viewportMargin: Infinity,
+        });
+
+        cm.on('change', (instance: CodeMirrorInstance) => {
+          const nextVal = instance.getValue();
+          if (nextVal !== value) {
+            onChange(nextVal);
+          }
+        });
+
+        cm.setValue(value);
+        editorRef.current = cm;
+      } catch (err) {
+        // Fallback: do nothing if CodeMirror fails to load
+        console.error('Failed to load CodeMirror:', err);
+      }
+    };
+
+    void initCodeMirror();
 
     return () => {
-      link.remove();
-      yamlLink.remove();
-      script.remove();
+      if (editorRef.current) {
+        editorRef.current.toTextArea();
+        editorRef.current = null;
+      }
     };
     // We intentionally run this only once on mount to avoid re-initializing CodeMirror.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +126,32 @@ export const YamlEditor: React.FC<EditorProps> = ({ value, onChange }) => {
   }, [value]);
 
   return (
-    <div ref={containerRef} className="h-full w-full" />
+    <div className="relative w-full h-full text-sm border-0">
+      <style>{`
+        .CodeMirror {
+          height: 100% !important;
+          font-family: 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace;
+          font-size: 13px;
+          line-height: 1.5;
+          background-color: #ffffff;
+        }
+        .CodeMirror-gutters {
+          background-color: #f8fafc;
+          border-right: 1px solid #e2e8f0;
+        }
+        .CodeMirror-linenumber {
+          color: #94a3b8;
+        }
+      `}</style>
+
+      {!isLoaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-50 text-gray-400 z-10">
+          <RefreshCw className="w-5 h-5 animate-spin mr-2" />
+          Loading Editor...
+        </div>
+      )}
+
+      <textarea ref={textareaRef} defaultValue={value} className="opacity-0" />
+    </div>
   );
 };

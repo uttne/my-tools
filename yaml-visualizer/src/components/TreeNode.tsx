@@ -26,56 +26,56 @@ export const TreeNode: React.FC<TreeNodeProps> = ({
   selectedPath,
   depth = 0,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(depth < 2);
+  const [isExpanded, setIsExpanded] = useState(true);
   const type = getNodeType(data);
-  const isLeaf = type !== 'object' && type !== 'array';
+  const isExpandable = type === 'object' || type === 'array';
   const isSelected = selectedPath === path;
+  const displayKey = type === 'array' ? `[${name}]` : name;
 
-  const handleClick = () => {
-    onSelect({
-      key: name,
-      value: data,
-      type,
-      path,
-    });
+  const handleSelect = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onSelect({ key: name, value: data, type, path });
   };
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsExpanded(!isExpanded);
+    onSelect({ key: name, value: data, type, path });
   };
 
   return (
     <div>
       <div
-        onClick={handleClick}
+        onClick={isExpandable ? handleToggle : handleSelect}
         className={`
-          flex items-center py-1 px-2 rounded cursor-pointer transition-colors
-          ${isSelected ? 'bg-blue-100 text-blue-900' : 'hover:bg-gray-100'}
+          flex items-center py-1 px-2 cursor-pointer hover:bg-blue-50 transition-colors rounded-sm
+          ${isSelected ? 'bg-blue-100 ring-1 ring-blue-300' : ''}
         `}
+        style={{ paddingLeft: `${depth * 16 + 8}px` }}
       >
-        {!isLeaf && (
-          <button onClick={handleToggle} className="p-0 mr-1">
-            {isExpanded ? (
-              <ChevronDown className="w-4 h-4 text-gray-500" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-gray-500" />
-            )}
-          </button>
-        )}
-        {isLeaf && <div className="w-4" />}
+        <span className="mr-1 text-gray-400 w-4 flex justify-center shrink-0">
+          {isExpandable && (
+            isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />
+          )}
+        </span>
 
-        <TypeIcon type={type} />
-        <span className="ml-2 text-sm font-medium break-all">{name}</span>
-        {isLeaf && (
-          <span className="ml-2 text-xs text-gray-500 flex-1 truncate">
-            {type === 'string' ? `"${data}"` : String(data)}
+        <span className="mr-2 opacity-70 shrink-0">
+          <TypeIcon type={type} />
+        </span>
+
+        <span className="font-medium text-sm text-gray-700 mr-2 truncate">
+          {displayKey}
+        </span>
+
+        {!isExpandable && (
+          <span className="text-xs text-gray-500 truncate max-w-[150px]">
+             : {type === 'string' ? `"${String(data)}"` : String(data)}
           </span>
         )}
       </div>
 
-      {!isLeaf && isExpanded && (
-        <div className="ml-2 border-l border-gray-200">
+      {isExpandable && isExpanded && (
+        <div>
           {type === 'object' &&
             isRecord(data) &&
             Object.entries(data).map(([key, value]) => (
@@ -94,9 +94,9 @@ export const TreeNode: React.FC<TreeNodeProps> = ({
             data.map((item, index) => (
               <TreeNode
                 key={index}
-                name={`[${index}]`}
+                name={`${index}`}
                 data={item}
-                path={`${path}[${index}]`}
+                path={getValuePath(path, String(index))}
                 onSelect={onSelect}
                 selectedPath={selectedPath}
                 depth={depth + 1}
